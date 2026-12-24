@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
 # InvokeAI-Meta (v7) development setup. Idempotent: safe to re-run after a pull.
-#   ./setup_dev.sh            backend + webv2 (the default UI)
-#   ./setup_dev.sh --legacy   also build webv1, needed only for `invokeai-web --web-legacy`
 set -euo pipefail
-
-BUILD_LEGACY=false
-[ "${1:-}" = "--legacy" ] && BUILD_LEGACY=true
 
 # INVOKE_DIR comes from .salias, which isn't sourced on a fresh clone; fall back to
 # the script's own location.
@@ -77,18 +72,10 @@ pnpm_node22() {
 command -v fnm >/dev/null 2>&1 \
     || echo "Warning: fnm not found; using system node $(node -v) (.nvmrc wants $(cat .nvmrc))" >&2
 
-# webv2 is mounted at /. `vite build` directly, skipping the lint gate in `pnpm build`.
-echo "==> Building webv2"
-pnpm_node22 -C invokeai/frontend/webv2 install --frozen-lockfile
-pnpm_node22 -C invokeai/frontend/webv2 exec vite build
-
-# webv1's vite config runs vite-plugin-eslint outside test mode, which crashes on newer
-# Node; --mode test skips it.
-if $BUILD_LEGACY; then
-    echo "==> Building webv1 (legacy)"
-    pnpm_node22 -C invokeai/frontend/webv1 install --frozen-lockfile
-    pnpm_node22 -C invokeai/frontend/webv1 exec vite build --mode test
-fi
+# The web UI is mounted at /. `vite build` directly, skipping the lint gate in `pnpm build`.
+echo "==> Building web UI"
+pnpm_node22 -C invokeai/frontend/web install --frozen-lockfile
+pnpm_node22 -C invokeai/frontend/web exec vite build
 
 # pypatchmatch (a core dependency) compiles libpatchmatch.so on first import if it's
 # missing, but its Makefile only asks pkg-config for `opencv`/`opencv4`. Arch ships
@@ -114,5 +101,5 @@ cat << EOF
 Setup complete.
   Run:      uv run --no-sync invokeai-web --root $DATA_DIR
   UI:       http://127.0.0.1:9090
-  Dev UI:   pnpm -C invokeai/frontend/webv2 dev   (http://127.0.0.1:5173, proxies to :9090)
+  Dev UI:   pnpm -C invokeai/frontend/web dev   (http://127.0.0.1:5173, proxies to :9090)
 EOF

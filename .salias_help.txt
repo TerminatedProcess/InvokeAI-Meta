@@ -6,7 +6,7 @@ HELP
 
 PYTHON ENVIRONMENT
   envclean          Clean Python cache and uv artifacts
-  install           Run setup_dev.sh (uv sync + webv2 build)
+  install           Run setup_dev.sh (uv sync + web UI build)
   rmenv             Remove venv, .envrc and exit shell
   updateall         Re-sync python packages to the committed uv.lock
 
@@ -16,8 +16,8 @@ SERVER
   stop              Stop all InvokeAI services and exit shell
 
 DEVELOPMENT
-  build-ui          Build webv2 (--legacy also builds webv1)
-  dev               Start backend (9090) + webv2 dev server (5173)
+  build-ui          Build the web UI (invokeai/frontend/web)
+  dev               Start backend (9090) + web UI dev server (5173)
 
 MAINTENANCE
   clean             Remove frontend dist, vite cache, __pycache__ dirs
