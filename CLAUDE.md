@@ -2,16 +2,16 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Project policy, review tiers, commands, and hygiene rules live in `AGENTS.md` files — the root one plus scoped ones under `invokeai/app`, `invokeai/backend`, `invokeai/frontend/{webv2,webv1,api}`, `tests`, and `.github`. Read the scoped file for any path you edit. This file only adds orientation.
+Project policy, review tiers, commands, and hygiene rules live in `AGENTS.md` files — the root one plus scoped ones under `invokeai/app`, `invokeai/backend`, `invokeai/frontend/{web,api}`, `tests`, and `.github`. Read the scoped file for any path you edit. This file only adds orientation.
 
 @AGENTS.md
 
 ## Running
 
-- Backend: `uv run --no-sync invokeai-web` (entry `invokeai/app/run_app.py`, FastAPI app in `invokeai/app/api_app.py`, default port 9090). Serves the built webv2 bundle by default; `--web-legacy` serves webv1.
-- Frontend dev: `pnpm -C invokeai/frontend/webv2 dev` — Vite proxies to `INVOKEAI_DEV_BACKEND` (default `http://127.0.0.1:9090`).
+- Backend: `uv run --no-sync invokeai-web` (entry `invokeai/app/run_app.py`, FastAPI app in `invokeai/app/api_app.py`, default port 9090). Serves the built web UI bundle.
+- Frontend dev: `pnpm -C invokeai/frontend/web dev` — Vite proxies to `INVOKEAI_DEV_BACKEND` (default `http://127.0.0.1:9090`).
 - Single Python test: `uv run --no-sync pytest tests/path/test_file.py::test_name`
-- Single webv2 test: `pnpm -C invokeai/frontend/webv2 test <path>` (unit) or `test:browser <path>` (Chromium).
+- Single web UI test: `pnpm -C invokeai/frontend/web test <path>` (unit) or `test:browser <path>` (Chromium).
 - API contract regeneration after backend model/route changes: `make frontend-openapi && make frontend-typegen` (never hand-edit `invokeai/frontend/api/schema.ts`).
 
 ## Architecture
@@ -24,7 +24,7 @@ Project policy, review tiers, commands, and hygiene rules live in `AGENTS.md` fi
 
 **Model management** (`invokeai/backend/model_manager/`): `configs/` identifies model files into typed configs (base + type + format); `load/` loaders produce models held by the model cache, governed by `max_cache_ram_gb` / `max_cache_vram_gb` in `invokeai.yaml`. Device/dtype handling goes through `backend/util/devices.py`.
 
-**Frontend.** `webv2` (React 19, Chakra 3, TanStack Query/Router) is active; layering `app → workbench/features → platform` is enforced by `pnpm architecture:check`. See `invokeai/frontend/webv2/ARCHITECTURE.md`. `webv1` is legacy. `frontend/api` owns generated `openapi.json`/`schema.ts` shared by both.
+**Frontend.** `invokeai/frontend/web` (React 19, Chakra 3, TanStack Query/Router) is the only UI; layering `app → workbench/features → platform` is enforced by `pnpm architecture:check`. See `invokeai/frontend/web/ARCHITECTURE.md`. `frontend/api` owns generated `openapi.json`/`schema.ts`.
 
 ## Fork notes (branch `mryan`)
 

@@ -142,16 +142,8 @@ end
 alias restart='stop;run'
 
 # ── Development ──
-# v7 split the frontend in two: webv2 is the UI the server mounts at /, webv1 is the
-# legacy UI, needed only for `invokeai-web --web-legacy` (/static is served from the
-# committed webv1/static source, so it needs no build). build-ui builds webv2;
-# `build-ui --legacy` adds webv1.
-#
-# webv1 still wires vite-plugin-eslint into its vite config, gated on `mode !== 'test'`,
-# and that plugin crashes V8 on Node 25+ — so it needs --mode test.
-# Kept in step with the same logic in setup_dev.sh.
-set -gx INVOKE_UI_DIRS invokeai/frontend/webv2 invokeai/frontend/webv1
-set -gx INVOKE_UI_MODES '' '--mode test'
+# The one web UI, served at / from its dist/. Kept in step with setup_dev.sh.
+set -gx INVOKE_UI_DIR invokeai/frontend/web
 # .nvmrc pins the v22 line; this box's system node is much newer, so build under fnm's
 # v22 when fnm is there. __invoke_node wraps a command in that choice.
 function __invoke_node
@@ -164,21 +156,15 @@ function __invoke_node
 end
 function build-ui
     imd
-    set -l n 1
-    contains -- --legacy $argv; and set n 2
-    for i in (seq $n)
-        set -l ui $INVOKE_UI_DIRS[$i]
-        set -l mode (string split ' ' -- $INVOKE_UI_MODES[$i] | string match -v '')
-        echo "Building $ui ..."
-        pushd $ui
-        __invoke_node pnpm install --frozen-lockfile
-        and __invoke_node pnpm exec vite build $mode
-        set -l rc $status
-        popd
-        test $rc -eq 0; or begin
-            echo "Build failed in $ui" >&2
-            return $rc
-        end
+    echo "Building $INVOKE_UI_DIR ..."
+    pushd $INVOKE_UI_DIR
+    __invoke_node pnpm install --frozen-lockfile
+    and __invoke_node pnpm exec vite build
+    set -l rc $status
+    popd
+    test $rc -eq 0; or begin
+        echo "Build failed in $INVOKE_UI_DIR" >&2
+        return $rc
     end
     echo "Done"
 end
@@ -192,7 +178,7 @@ function dev
     invokeai-web --root $INVOKE_DATA_DIR &
     set -l backend_pid $last_pid
 
-    cd $INVOKE_UI_DIRS[1]
+    cd $INVOKE_UI_DIR
     pnpm dev
 
     kill $backend_pid
@@ -202,9 +188,7 @@ end
 function clean
     echo "Cleaning build artifacts..."
     imd
-    for ui in $INVOKE_UI_DIRS
-        rm -rf $ui/dist $ui/node_modules/.vite
-    end
+    rm -rf $INVOKE_UI_DIR/dist $INVOKE_UI_DIR/node_modules/.vite
     find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null
     echo "Done"
 end
@@ -224,7 +208,7 @@ end
 # or deleted, so a rebase has nothing to conflict over and gitupdate needs no autodrop
 # rules. Keep it that way: a patch to an upstream file is a cost paid on every sync.
 # Standard project verb; comfy defines its own `update` (comfy-cli), forks call gitupdate.
-# A sync alone leaves the venv and the served webv2 bundle behind the new code, so update
+# A sync alone leaves the venv and the served UI bundle behind the new code, so update
 # also re-syncs packages and rebuilds the UI. It owns the restart (GITUPDATE_NO_RESTART):
 # gitupdate's own would bring services up before either step ran.
 function update
